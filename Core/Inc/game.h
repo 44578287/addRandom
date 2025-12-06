@@ -2,6 +2,7 @@
 #define GAME_H
 #include <stdint.h>
 #include "basic_graphics_driver.h"
+#include "tool.h"
 
 uint8_t number_5x7[12][7] =
 {
@@ -19,14 +20,36 @@ uint8_t number_5x7[12][7] =
     {0x00, 0x0a, 0x1f, 0x0a, 0x1f, 0x0a, 0x00} // #
 };
 
-
-static inline void get_binary_random_number(uint8_t *rand_array, uint8_t *bcd_array)
+typedef struct
 {
+    uint8_t rand_array[16];
+    uint8_t sort_array[16];
+    uint8_t bcd_array[16];
+    uint8_t sort_bcd_array[16];
+    uint16_t sum;
+    uint16_t average;
+} game_status;
+
+
+static inline void get_binary_random_number(game_status *status)
+{
+    //改为BCD
+    status->average = 0;
+    status->sum = 0;
     //改为BCD
     for (int i = 0; i < 16; i++)
     {
-        rand_array[i] = RNG_GetRange(1,99);
-        bcd_array[i] = ((rand_array[i] / 10) << 4) | (rand_array[i] % 10);
+        status->rand_array[i] = RNG_GetRange(1,99);
+        status->sort_array[i] = status->rand_array[i];
+        status->bcd_array[i] = toBcd(status->sort_array[i]);
+        status->sum += status->sort_array[i];
+    }
+    status->average = status->sum / 16;
+
+    sort(status->sort_array, 16);
+    for (int i = 0; i < 16; i++)
+    {
+        status->sort_bcd_array[i] = toBcd(status->sort_array[i]);
     }
 }
 
@@ -78,11 +101,8 @@ static inline void game_mode_2()
 static inline void game_mode_3()
 {
     screen_clear();
-    uint8_t rand_num[16] = {0},bcd_num[16] = {0}, sort_num[16] = {0};
-    uint16_t sum = 0, ave = 0;
+    game_status status = {0};
     uint8_t H = 0, T = 0, U = 0;
-
-
 
     while (1)
     {
@@ -91,25 +111,21 @@ static inline void game_mode_3()
             switch (pressedKeyNum)
             {
                 case 1:
-                    get_binary_random_number(rand_num, bcd_num);
-                    copy(rand_num, sort_num, 16);
-                    sort(sort_num, 16);
+                    get_binary_random_number(&status);
 
-                    sum = sum_up(rand_num, 16);
-                    ave = sum / 16;
-                    screen_push_data_u8_vertical(0, 0, rand_num, 16, 1);
+                    screen_push_data_u8_vertical(0, 0, status.bcd_array, 16, 1);
                     break;
                 case 2:
-                    screen_push_data_u8_vertical(0, 0, sort_num, 16, 1);
+                    screen_push_data_u8_vertical(0, 0, status.sort_bcd_array, 16, 1);
                     break;
                 case 3:
-                    H = sum / 100, T = (sum / 10) % 10, U = sum % 10;
+                    H = status.sum / 100, T = (status.sum / 10) % 10, U = status.sum % 10;
                     screen_push_data_u8(1, 9, number_5x7[H], 7, 1);
                     screen_push_data_u8(6, 9, number_5x7[T], 7, 1);
                     screen_push_data_u8(11, 9, number_5x7[U], 7, 1);
                     break;
                 case 4:
-                    H = ave / 100, T = (ave / 10) % 10, U = ave % 10;
+                    H = status.average / 100, T = (status.average / 10) % 10, U = status.average % 10;
                     screen_push_data_u8(1, 9, number_5x7[H], 7, 1);
                     screen_push_data_u8(6, 9, number_5x7[T], 7, 1);
                     screen_push_data_u8(11, 9, number_5x7[U], 7, 1);
