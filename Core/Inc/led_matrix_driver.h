@@ -44,7 +44,7 @@ const GPIO_Pin led_matrix_cols[16] = {
     {LedM_C16_GPIO_Port, LedM_C16_Pin}
 };
 
-// LED 矩阵IOy查表映射
+// LED 矩阵IO查表映射
 static uint32_t bsrr_lut_A[16][2]; // [row][0=off, 1=on]
 static uint32_t bsrr_lut_C[16][2];
 
